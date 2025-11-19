@@ -473,7 +473,10 @@ class DynamicStream(RestApiStream):
             limit_per_page_param = "per_page"
         params[limit_per_page_param] = pagination_page_size
         if next_page_token:
-            request_parameters = parse_qs(str(next_page_token))
+            # next_page_token is a ParseResult object from BaseHATEOASPaginator
+            # Extract the query string properly
+            query_string = next_page_token.query if hasattr(next_page_token, 'query') else str(next_page_token)
+            request_parameters = parse_qs(query_string)
             for k, v in request_parameters.items():
                 params[k] = v
 

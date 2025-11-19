@@ -168,23 +168,18 @@ class RestAPIHeaderLinkPaginator(HeaderLinkPaginator):
         if not response.links.get("next", {}).get("url"):
             return None
 
-        resp_json = response.json()
-        if isinstance(resp_json, list):
-            results = resp_json
-        else:
-            results = resp_json.get("items")
-
-        # Exit early if the response has no items. ? Maybe duplicative the "next" link
-        # check.
-        if not results:
-            return None
-
         # Unfortunately endpoints such as /starred, /stargazers, /events and /pulls do
         # not support the "since" parameter out of the box. So we use a workaround here
         # to exit early. For such streams, we sort by descending dates (most recent
         # first), and paginate "back in time" until we reach records before our
         # "fake_since" parameter.
         if self.replication_key and self.use_fake_since_parameter:
+            resp_json = response.json()
+            if isinstance(resp_json, list):
+                results = resp_json
+            else:
+                results = resp_json.get("items")
+
             request_parameters = parse_qs(str(urlparse(response.request.url).query))
             # parse_qs interprets "+" as a space, revert this to keep an aware datetime
             try:
@@ -217,10 +212,5 @@ class RestAPIHeaderLinkPaginator(HeaderLinkPaginator):
             ):
                 return None
 
-        # Use header links returned by the API to return the query parameters.
-        parsed_url = urlparse(response.links["next"]["url"])
-
-        if parsed_url.query:
-            return parsed_url.query
-
-        return None
+        # Use header links returned by the API to return the next URL.
+        return response.links["next"]["url"]
